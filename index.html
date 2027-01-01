@@ -4,13 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1B365D" />
-  <title>نظام إدارة المصروفات والميزانية المطور (Supabase)</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>نظام إدارة المصروفات والميزانية المطور (Supabase + PWA)</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <style>
     :root {
-      --navy: #1B365D; --teal: #008080; --teal-light: #e6f2f2; --bg: #f4f6f9;
-      --card: #ffffff; --text: #1f2937; --muted: #6b7280; --border: #e5e7eb;
+      --navy: #1B365D; --navy-dark: #122440; --teal: #008080; --teal-light: #e6f2f2;
+      --bg: #f4f6f9; --card: #ffffff; --text: #1f2937; --muted: #6b7280; --border: #e5e7eb;
       --danger: #c00000; --danger-bg: #fce4d6; --success: #375623; --success-bg: #e2efda;
       --warning: #8a5a00; --warning-bg: #fff3cd; --radius: 12px; --shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
@@ -19,12 +21,14 @@
     header {
       background: var(--navy); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 100;
       display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      gap: 8px; flex-wrap: wrap;
     }
     header h1 { margin: 0; font-size: 1rem; font-weight: 700; }
-    .status-badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.2); }
+    .status-badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 20px; background: rgba(255,255,255,0.2); white-space: nowrap; }
     .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
     .view { display: none; }
-    .view.active { display: block; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 16px; }
     .kpi-card { background: var(--card); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); border-top: 3px solid var(--navy); text-align: center; }
     .kpi-card.teal { border-top-color: var(--teal); }
@@ -38,7 +42,8 @@
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .label-row { display: flex; justify-content: space-between; align-items: center; }
     label { font-size: 0.78rem; font-weight: 600; }
-    input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; background: #fff; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; background: #fff; color: var(--text); }
+    input:focus, select:focus { outline: none; border-color: var(--teal); }
     .btn { background: var(--navy); color: #fff; border: none; padding: 9px 14px; border-radius: 8px; font-size: 0.86rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn.teal { background: var(--teal); }
     .btn.danger { background: var(--danger); }
@@ -50,30 +55,34 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 560px; }
     th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: right; }
     th { background: var(--teal-light); color: var(--navy); font-weight: 700; }
-    .action-btns { display: flex; gap: 4px; }
+    .action-btns { display: flex; gap: 4px; flex-wrap: nowrap; }
     .badge { padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 600; }
     .badge.ok { background: var(--success-bg); color: var(--success); }
     .badge.over { background: var(--danger-bg); color: var(--danger); }
     .bar-row { margin-bottom: 10px; }
     .bar-meta { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; }
     .bar-track { background: #e5e7eb; height: 10px; border-radius: 6px; overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--teal); border-radius: 6px; }
+    .bar-fill { height: 100%; background: var(--teal); border-radius: 6px; transition: width 0.3s; }
     .bar-fill.over { background: var(--danger); }
     .edit-banner { background: var(--warning-bg); color: var(--warning); padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px; display: none; justify-content: space-between; align-items: center; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    #installBtn { display: none; background: #0f766e; }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; display: flex; justify-content: space-around; padding: 6px 4px; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); z-index: 100; border-top: 1px solid var(--border); }
     .nav-btn { background: none; border: none; color: var(--muted); font-size: 0.7rem; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 8px; }
     .nav-btn.active { color: var(--navy); font-weight: 700; }
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-    .modal-box { background: #fff; border-radius: var(--radius); width: 100%; max-width: 400px; padding: 16px; }
+    .modal-box { background: #fff; border-radius: var(--radius); width: 100%; max-width: 400px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
   </style>
 </head>
 <body>
   <header>
-    <h1>نظام المصروفات (Supabase)</h1>
-    <div style="display:flex; gap:8px; align-items:center;">
+    <h1>نظام المصروفات والميزانية (Supabase)</h1>
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <button id="installBtn" class="btn btn-sm">تثبيت التطبيق</button>
       <button id="syncBtn" class="btn btn-sm teal" onclick="syncFromCloud()">مزامنة</button>
       <span id="syncStatus" class="status-badge">محلي</span>
+      <span id="netStatus" class="status-badge">متصل</span>
     </div>
   </header>
 
@@ -81,7 +90,7 @@
     <section id="view-dash" class="view active">
       <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <strong>الشهر قيد المراجعة:</strong>
-        <input type="month" id="reviewMonth" style="width:auto;" />
+        <input type="month" id="reviewMonth" value="2027-01" style="width:auto;" />
       </div>
       <div class="kpi-grid">
         <div class="kpi-card teal"><div class="kpi-label">إجمالي الدخل والعهد</div><div class="kpi-val" id="kpiInc">0</div></div>
@@ -181,7 +190,7 @@
           </div>
           <div class="form-group" style="grid-column:1/-1;">
             <label>Publishable / Anon Key</label>
-            <input type="text" id="sbKey" placeholder="sb_publishable_... أو eyJ..." />
+            <input type="text" id="sbKey" placeholder="eyJ..." />
           </div>
           <div class="form-group" style="grid-column:1/-1; flex-direction:row; gap:8px; flex-wrap:wrap;">
             <button class="btn teal" onclick="saveSupabaseConfig()">حفظ الربط ورفع البيانات الحالية</button>
@@ -190,11 +199,22 @@
         </div>
       </div>
       <div class="card">
-        <h2>النسخ الاحتياطي</h2>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn" onclick="exportJSON()">تصدير JSON</button>
-          <button class="btn outline" onclick="exportCSV()">تصدير CSV</button>
+        <h2>النسخ الاحتياطي والتصدير</h2>
+        <div class="actions-row">
+          <button class="btn teal" onclick="exportJSON()">تصدير نسخة احتياطية (JSON)</button>
+          <button class="btn outline" onclick="exportCSV()">تصدير المصروفات (CSV / Excel)</button>
+          <label class="btn" style="cursor:pointer;">
+            استيراد JSON
+            <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)" />
+          </label>
+          <button class="btn danger" onclick="resetDemo()">استعادة البيانات التجريبية</button>
         </div>
+      </div>
+      <div class="card">
+        <h2>معلومات التثبيت أوفلاين (PWA)</h2>
+        <p style="font-size:0.86rem; line-height:1.6; color:var(--muted); margin:0;">
+          هذا التطبيق مزوّد بملف <strong>manifest.webmanifest</strong> و<strong>Service Worker (sw.js)</strong> للعمل بدون إنترنت مع مزامنة تلقائية مع Supabase عند توفر الاتصال.
+        </p>
       </div>
     </section>
   </div>
@@ -240,18 +260,24 @@
         { name: 'صيانة ومشتريات', type: 'متغير', budget: 1500 },
         { name: 'أخرى', type: 'متغير', budget: 500 }
       ],
-      expenses: [],
-      incomes: []
+      expenses: [
+        { id: 1, date: '2027-01-01', cat: 'إيجار ومرافق', dept: 'الإدارة العامة', pay: 'تحويل بنكي', amt: 6000, desc: 'إيجار شهر يناير', ref: 'INV-101', ben: 'الشركة المؤجرة' },
+        { id: 2, date: '2027-01-02', cat: 'أغذية وإعاشة', dept: 'الإعاشة', pay: 'نقدي', amt: 1850, desc: 'مستلزمات سوبر ماركت', ref: 'REC-502', ben: 'كارفور' },
+        { id: 3, date: '2027-01-03', cat: 'مواصلات ووقود', dept: 'النقل والحركة', pay: 'بطاقة ائتمان', amt: 650, desc: 'تفويل بنزين 92', ref: 'FUEL-88', ben: 'محطة وطنية' }
+      ],
+      incomes: [
+        { id: 1, date: '2027-01-01', src: 'راتب / ميزانية', pay: 'تحويل بنكي', amt: 25000, note: 'ميزانية شهر يناير' },
+        { id: 2, date: '2027-01-05', src: 'عهدة تشغيلية', pay: 'نقدي', amt: 5000, note: 'عهدة نثرية' }
+      ]
     };
 
     const EMBEDDED_SB_URL = 'https://myefiaaavdwafyomkxiz.supabase.co';
     const EMBEDDED_SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im15ZWZpYWFhdmR3YWZ5b21reGl6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3NjM4NDUsImV4cCI6MjExNDMzOTg0NX0.vOsonhs1a4XOC2ihGW2imZJurd8XcgIGPJL6x1UT-no';
-    let sbCfg = JSON.parse(localStorage.getItem(SB_CFG_KEY)) || {
-      url: EMBEDDED_SB_URL,
-      key: EMBEDDED_SB_KEY
-    };
+
+    let sbCfg = JSON.parse(localStorage.getItem(SB_CFG_KEY)) || { url: EMBEDDED_SB_URL, key: EMBEDDED_SB_KEY };
     if (!sbCfg.url) sbCfg.url = EMBEDDED_SB_URL;
     if (!sbCfg.key || sbCfg.key.startsWith('sb_publishable_')) sbCfg.key = EMBEDDED_SB_KEY;
+
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_DATA);
     let editingExpId = null;
     let editingCatIndex = null;
@@ -294,8 +320,7 @@
         alert('تم حفظ الربط ومزامنة البيانات بنجاح');
       } catch (err) {
         setStatus('خطأ ربط', false);
-        alert('تأكد من تشغيل supabase_schema.sql في SQL Editor أولاً.
-' + err.message);
+        alert('تعذر الرفع إلى Supabase: ' + err.message);
       }
     }
 
@@ -320,10 +345,7 @@
     }
 
     async function syncFromCloud() {
-      if (!hasSupabase()) {
-        alert('أدخل مفتاح Supabase في تبويب الإعدادات أولاً.');
-        return;
-      }
+      if (!hasSupabase()) return;
       try {
         setStatus('مزامنة...');
         const [cats, exps, incs] = await Promise.all([
@@ -332,13 +354,15 @@
           sbFetch('app_incomes', '?order=date.desc')
         ]);
         if (cats.length) state.categories = cats.map(c => ({ name: c.name, type: c.type, budget: Number(c.budget) }));
-        state.expenses = exps.map(e => ({
-          id: e.id, date: e.date, cat: e.cat, dept: e.dept || '', pay: e.pay || '',
-          amt: Number(e.amt), desc: e.desc_text, ref: e.ref_no || '', ben: e.beneficiary || ''
-        }));
-        state.incomes = incs.map(i => ({
-          id: i.id, date: i.date, src: i.src, pay: i.pay || '', amt: Number(i.amt), note: i.note || ''
-        }));
+        if (exps.length || incs.length) {
+          state.expenses = exps.map(e => ({
+            id: e.id, date: e.date, cat: e.cat, dept: e.dept || '', pay: e.pay || '',
+            amt: Number(e.amt), desc: e.desc_text, ref: e.ref_no || '', ben: e.beneficiary || ''
+          }));
+          state.incomes = incs.map(i => ({
+            id: i.id, date: i.date, src: i.src, pay: i.pay || '', amt: Number(i.amt), note: i.note || ''
+          }));
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         fillSelects();
         renderAll();
@@ -356,14 +380,14 @@
     }
 
     const rm = document.getElementById('reviewMonth');
-    rm.value = new Date().toISOString().slice(0,7);
+    rm.value = '2027-01';
     rm.addEventListener('change', renderAll);
     document.getElementById('expDate').value = new Date().toISOString().slice(0,10);
     document.getElementById('incDate').value = new Date().toISOString().slice(0,10);
 
-    function fillSelects() {
+    function fillSelects(keepCat = true) {
       const catSel = document.getElementById('expCat');
-      const prev = catSel.value;
+      const prev = keepCat ? catSel.value : '';
       catSel.innerHTML = state.categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
       if (prev && state.categories.some(c => c.name === prev)) catSel.value = prev;
       document.getElementById('expDept').innerHTML = state.departments.map(d => `<option value="${d}">${d}</option>`).join('');
@@ -603,10 +627,55 @@
       a.download = 'expenses.csv';
       a.click();
     };
+    window.importJSON = ev => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        try {
+          state = JSON.parse(e.target.result);
+          saveLocal();
+          if (hasSupabase()) await pushAllToCloud();
+          alert('تم الاستيراد والمزامنة بنجاح');
+        } catch { alert('ملف غير صالح'); }
+      };
+      reader.readAsText(file);
+    };
+    window.resetDemo = async () => {
+      if (!confirm('استعادة البيانات التجريبية لشهر 2027-01؟')) return;
+      state = structuredClone(DEFAULT_DATA);
+      saveLocal();
+      if (hasSupabase()) {
+        try { await pushAllToCloud(); } catch {}
+      }
+    };
+
+    function updateNet() {
+      const online = navigator.onLine;
+      document.getElementById('netStatus').textContent = online ? 'متصل' : 'أوفلاين';
+      if (online && hasSupabase()) syncFromCloud();
+    }
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    updateNet();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
     }
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('installBtn');
+      btn.style.display = 'inline-flex';
+      btn.onclick = async () => {
+        btn.style.display = 'none';
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      };
+    });
 
     fillSelects();
     renderAll();
