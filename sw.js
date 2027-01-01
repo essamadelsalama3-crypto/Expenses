@@ -1,4 +1,4 @@
-const CACHE_NAME = 'expense-pwa-v3';
+const CACHE_NAME = 'expense-pwa-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -24,7 +24,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Do not cache Supabase API requests in sw
   if (url.hostname.includes('supabase.co')) return;
 
   event.respondWith(
